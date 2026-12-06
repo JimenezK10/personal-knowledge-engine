@@ -10,7 +10,7 @@ The planned CLI accepts a document question and presents a grounded answer with 
 
 ## Status and decisions
 
-Planned. Associated application interface source files: none yet. Existing ingestion and chunking script entry points are developer utilities. The CLI is part of Milestone 4. The library, API, and UI are part of Milestone 6, with FastAPI recorded as a provisional option. See [ROADMAP.md](../ROADMAP.md).
+The Milestone 3 [retrieval command](retrieval.md#search-from-the-terminal) is a developer utility for inspecting ranked passages, pages, and scores. The answer-generating CLI is part of Milestone 4. The library, API, and UI are part of Milestone 6, with FastAPI recorded as a provisional option. See [ROADMAP.md](../ROADMAP.md).
 
 ## Limitations and pending work
 

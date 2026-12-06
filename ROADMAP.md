@@ -44,13 +44,15 @@ Complete at `4792bd0`. See [verification commands and evidence](subsystems/retri
 
 ## Milestone 3 — Retrieval
 
-- [ ] Implement similarity search with configurable top-k and document filtering.
-- [ ] Display retrieved passages, source pages and retrieval scores.
-- [ ] Create a small evaluation set of known-answer and unanswerable questions.
-- [ ] Evaluate retrieval quality before adding generation.
-- [ ] Consider keyword/hybrid search, reranking and neighboring-chunk expansion if needed.
+- [x] Implement similarity search with configurable top-k and document filtering.
+- [x] Display retrieved passages, source pages and retrieval scores.
+- [x] Create a small evaluation set of known-answer and unanswerable questions.
+- [x] Evaluate retrieval quality before adding generation.
+- [x] Consider keyword/hybrid search, reranking and neighboring-chunk expansion if needed. Keep the vector baseline for the MVP. Revisit these options if an expanded evaluation shows a recurring failure that one of them addresses.
 
 **Acceptance:** Known-answer questions retrieve supporting passages; irrelevant queries are identifiable; results can be traced to their sources.
+
+Accepted on the working tree. The labeled passage ranked first for all four held-out known-answer questions, and the calibrated cutoff excluded all three held-out off-topic questions. An on-topic diagnostic still returned a related passage without the requested evidence. See the [evaluation and verification evidence](subsystems/retrieval.md#milestone-3-evaluation).
 
 ## Milestone 4 — Local RAG generation (MVP)
 

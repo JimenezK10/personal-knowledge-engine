@@ -34,6 +34,7 @@ Read [embeddings.py](embeddings.py) and [retrieval.py](retrieval.py) alongside t
 - **Explicit vector handoff** means the application passes computed vectors to the store. `EmbeddingEngine.add_chunks` encodes the texts and passes the resulting vectors in chunk order, so each vector is stored with the corresponding text and ID.
 - **Retrieval** is selecting passages for a question. The **query embedding** represents the question, **top-k** caps the number of matches returned, and a **metadata filter** can restrict which passages qualify, for example by filename.
 - **Distance and score** describe how a stored vector compares with the query vector. Smaller distances are closer. The current API reports a rounded negative distance as its score, so a larger score ranks higher. This score is a ranking value.
+- **Distance cutoff** is the largest distance a match may have and still be returned. If none of the top candidates meets the cutoff, retrieval can report no matching passages. A cutoff describes similarity in a particular embedding space and distance metric.
 - **Document snapshot** is the full set of chunks for one document at a given revision. `EmbeddingEngine.index_document` expects the whole set, including any passages that stayed the same.
 - **Idempotency** means repeating an operation has the same effect as doing it once. Indexing the same document snapshot again reuses the existing records and avoids duplicates.
 - **Reindexing** updates or rebuilds records after a change. If a document goes from three chunks to two, the writer stores the replacement snapshot and then removes the old passages for that document. Changing the embedding model calls for rebuilding in a fresh collection. See the [indexing workflow](subsystems/retrieval.md#document-indexing-and-reindexing).
@@ -47,9 +48,14 @@ Read [embeddings.py](embeddings.py) and [retrieval.py](retrieval.py) alongside t
 - **Regression test** catches behavior that breaks after a change. An **integration test** exercises components together. The restart test does both by writing through the embedding engine and querying through the retrieval engine in a fresh process.
 - **Dependency-gated test** runs when its required packages are available. The storage integration skips when ChromaDB is absent. The real-model check also requires Sentence Transformers and an explicit opt-in.
 
+## Evaluating retrieval
+
+- **Known-answer and unanswerable queries** are two kinds of cases for testing retrieval. A known-answer case labels a passage that supports the answer. An unanswerable case asks something for which the indexed sources offer no supporting passage.
+- **Hit rate at k** is the fraction of known-answer queries with a labeled supporting passage in the first `k` results. If three of four queries retrieve support in the first three results, hit rate at 3 is 75%.
+- **Calibration set** contains the examples used to choose a setting such as a distance cutoff. A **holdout set** contains separate examples used to check the chosen setting. See the [retrieval evaluation fixture](tests/fixtures/retrieval_quality.json).
+
 ## Terms for later milestones
 
-- **Known-answer and unanswerable queries** are two kinds of cases for testing retrieval. A known-answer case names a passage that supports the answer. An unanswerable case asks something for which the indexed sources offer no supporting passage. Milestone 3 will use both to evaluate result quality.
 - **RAG (retrieval-augmented generation)** retrieves relevant passages and supplies them to a language model as context for answering. The current work verifies parts of retrieval and storage. Answer generation is planned.
 - **Grounding and citations** tie an answer's claims to source evidence. A citation can point to a PDF page using the passage's provenance.
 - **Hybrid search and reranking** are planned options for improving retrieval. Hybrid search combines signals such as keyword matching and vector similarity. Reranking rescores an initial set of candidates to change their order.

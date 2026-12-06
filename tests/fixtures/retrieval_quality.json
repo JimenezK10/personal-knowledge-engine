@@ -1,0 +1,57 @@
+{
+  "documents": [
+    {
+      "document_id": "databases",
+      "source_path": "course-a/notes.pdf",
+      "passages": [
+        {"id": "wal", "page": 3, "text": "Write-ahead logging records a database change in the durable log before the modified data page may be flushed. During crash recovery the database uses the log to redo committed work that did not reach the data files."},
+        {"id": "btree", "page": 7, "text": "A B-tree index keeps keys in sorted order on balanced pages. Range scans find the first matching key and traverse sorted entries until reaching the upper bound. An equality lookup can also use the index."}
+      ]
+    },
+    {
+      "document_id": "operating-systems",
+      "source_path": "course-b/notes.pdf",
+      "passages": [
+        {"id": "copy-on-write", "page": 4, "text": "After fork, a parent and child initially share physical memory pages. The kernel marks shared pages read-only. A write triggers a fault, and the kernel gives the writing process a private copy of that page."},
+        {"id": "scheduler", "page": 8, "text": "A round-robin scheduler gives each runnable process a time quantum. When the quantum expires, the scheduler places the process at the back of the ready queue and dispatches the next process."}
+      ]
+    },
+    {
+      "document_id": "networking",
+      "source_path": "networking.pdf",
+      "passages": [
+        {"id": "tcp", "page": 5, "text": "TCP starts a connection with a three-way handshake. The client sends SYN, the server replies with SYN-ACK, and the client sends ACK. This exchange synchronizes the initial sequence numbers."},
+        {"id": "dns", "page": 10, "text": "A DNS resolver can reuse a cached answer until its time to live (TTL) expires. Once the cached record expires, the resolver must fetch a fresh answer before it can use that record again."}
+      ]
+    },
+    {
+      "document_id": "algorithms",
+      "source_path": "algorithms.pdf",
+      "passages": [
+        {"id": "bfs", "page": 2, "text": "Breadth-first search visits vertices in layers using a FIFO queue. In an unweighted graph this discovers a path with the fewest edges from the start to each reachable vertex."},
+        {"id": "heap", "page": 9, "text": "In a binary min-heap each parent key is at most its children's keys. The minimum is at the root. Removing it moves the last item to the root and sifts that item down to restore heap order."}
+      ]
+    }
+  ],
+  "calibration": [
+    {"id": "log-order", "question": "In write-ahead logging, what reaches durable storage before the changed database page?", "support": "wal"},
+    {"id": "fork-memory", "question": "After a fork, what happens when one process writes to a page shared with the other?", "support": "copy-on-write"},
+    {"id": "tcp-open", "question": "What messages are exchanged to establish a TCP connection?", "support": "tcp"},
+    {"id": "baking", "question": "How long should a sourdough loaf bake in a Dutch oven?", "support": null},
+    {"id": "geology", "question": "Which minerals give basalt its typical dark color?", "support": null},
+    {"id": "music", "question": "What notes make up a D minor triad?", "support": null}
+  ],
+  "holdout": [
+    {"id": "ordered-range", "question": "How does a B-tree find all the keys between two bounds?", "support": "btree"},
+    {"id": "dns-refresh", "question": "When must a DNS resolver replace a cached answer with a fresh one?", "support": "dns"},
+    {"id": "unweighted-path", "question": "Which search finds a shortest path by edge count in an unweighted graph?", "support": "bfs"},
+    {"id": "heap-root", "question": "After removing the minimum from a binary heap, how is heap order restored?", "support": "heap"},
+    {"id": "gardening", "question": "How far apart should I plant tomato seedlings?", "support": null},
+    {"id": "astronomy", "question": "What causes the seasons on Earth?", "support": null},
+    {"id": "literature", "question": "Who wrote Pride and Prejudice?", "support": null}
+  ],
+  "diagnostic": [
+    {"id": "create-index", "question": "What SQL syntax creates a B-tree index on multiple columns?", "support": null},
+    {"id": "dns-record-choice", "question": "What is the difference between a DNS CNAME and an A record?", "support": null}
+  ]
+}

@@ -15,6 +15,8 @@ Ingestion sizes chunks by word count. The embedding layer checks the model's tok
 
 Retrieval indexes a complete chunk snapshot for a document. It writes replacements before removing stale passages, so a failed encoding leaves the previous snapshot available. Index writes and queries use a compatible embedding model and vector configuration. A changed embedding configuration uses a new collection. See the [retrieval lifecycle](subsystems/retrieval.md#document-indexing-and-reindexing).
 
+Retrieval returns ranked candidate passages with source provenance. A document filter scopes the search, and an optional distance cutoff can produce an empty result. The inference layer will need to determine whether any returned passages support the requested answer.
+
 Local processing is the baseline. The roadmap's planned external inference path requires privacy controls before source material is sent. Provider interfaces, advanced extraction tooling, UI framework, and deployment choices remain open. The lead engineer approves significant architectural decisions.
 
 ## Engineering responsibilities
