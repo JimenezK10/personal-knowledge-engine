@@ -40,7 +40,7 @@ Build a private, locally hosted knowledge engine for studying technical textbook
 
 **Acceptance:** Restart the application and retrieve persisted vectors and their original source metadata. No silent embedding truncation.
 
-Accepted on the working tree. See [verification commands and evidence](subsystems/retrieval.md#verification-and-recent-changes).
+Complete at `4792bd0`. See [verification commands and evidence](subsystems/retrieval.md#verification-and-recent-changes).
 
 ## Milestone 3 — Retrieval
 

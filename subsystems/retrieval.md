@@ -15,7 +15,7 @@ Turn ingestion chunks and queries into vectors, maintain a local searchable inde
 
 ## Status and decisions
 
-Milestone 2 uses ChromaDB and MiniLM. The index contract requires a shared embedding space for chunks and queries, with source metadata preserved across restarts.
+Milestone 2 is complete at `4792bd0`. It uses ChromaDB and MiniLM, with 384-dimensional embeddings and a 256-token limit including special tokens in the verified configuration. Chunks and queries share an embedding space, and source metadata survives restarts.
 
 ## Document indexing and reindexing
 
@@ -78,4 +78,4 @@ On December 6, 2026, the following commands from the repository root exited with
 - `.\.venv\chroma-check\Scripts\python.exe -B -m unittest discover -s tests -p test_retrieval.py -v` passed both deterministic tests with ChromaDB 1.5.9 and skipped the two model checks. The tests verified restart persistence, repeat indexing, preservation of an unrelated same-named document, stale-record removal, encoder failure, retry after interrupted cleanup, changed chunking settings, and rebuild into a separate collection when switching models.
 - The same retrieval command passed all four tests with `PSE_TEST_REAL_MODEL=1`, `HF_HUB_OFFLINE=1`, and `HF_HUB_CACHE` pointing to `.venv/chroma-check/model-cache`. The CPU run used Sentence Transformers 6.3.0, PyTorch 2.15.0+cpu, and [MiniLM revision `1110a24`](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2/tree/1110a243fdf4706b3f48f1d95db1a4f5529b4d41). Single and batch encoding produced matching normalized 384-dimensional vectors. A separate reader process retrieved a MiniLM-indexed passage with its provenance. The tokenizer counted 255, 256, and 257 tokens including special tokens. Encoding accepted the first two, rejected the 257-token query, and rejected a batch containing an oversized synthetic technical passage without changing its store.
 
-Git baseline `b702b3ba6550e4a9b779ce47e63e35a23af2686e`. This evidence covers working-tree changes in ingestion, chunking, embedding, retrieval, and the chunking tests plus the untracked `tests/test_retrieval.py` and `requirements-m2.txt`.
+The verified implementation, requirements, and tests were committed at `4792bd0`. This evidence covers Milestone 2 storage and retrieval behavior. Milestone 3 still needs an evaluation of relevance on known-answer and unanswerable questions.
