@@ -14,7 +14,7 @@ Planned. Associated application interface source files: none yet. Existing inges
 
 ## Limitations and pending work
 
-Implement the MVP question CLI once the answer contract is ready and verify it through a real local query. Document upload, source selection, citation inspection, library maintenance, and study workflows remain planned.
+Implement the MVP question CLI once the answer contract is ready. The reviewer defines a real local query as an acceptance check and records evidence from CLI execution here. Implementation assignments follow [AGENTS.md](../AGENTS.md). Document upload, source selection, citation inspection, library maintenance, and study workflows remain planned.
 
 ## Verification and recent changes
 

@@ -14,7 +14,7 @@ Planned. Associated source files: none yet. The MVP uses local generation and as
 
 ## Limitations and pending work
 
-Generation depends on verified indexing and retrieval. Implement the local path and test citation accuracy, insufficient evidence, timeouts, unavailable models, and embedded document instructions before declaring the MVP complete.
+Generation depends on verified indexing and retrieval. Implement the local generation path under the assignment rules in [AGENTS.md](../AGENTS.md). The reviewer defines acceptance checks for citation accuracy, insufficient evidence, timeouts, unavailable models, and embedded document instructions. The reviewer records the results from the test runner here before accepting the inference work for the MVP.
 
 ## Verification and recent changes
 

@@ -1,6 +1,9 @@
 import pymupdf
 import json
+from hashlib import sha256
+from os.path import normcase
 from pathlib import Path
+from tempfile import NamedTemporaryFile
 from typing import Dict
 
 def extract_text_from_pdf(file_path: str) -> Dict[int, str]:
@@ -41,35 +44,33 @@ def extract_text_from_pdf(file_path: str) -> Dict[int, str]:
     return extracted_data
 
 
-def save_to_json(data: Dict[int, str], original_path: str) -> None:
-    """
-    Persists extracted data to a JSON file in the 'data' directory.
+def save_to_json(data: Dict[int, str], original_path: str | Path, *,
+                 library_root: str | Path = ".", data_dir: str | Path = "data") -> None:
+    """Save extracted pages with a document ID derived from the source's library path."""
+    source = Path(original_path).resolve()
+    relative_path = source.relative_to(Path(library_root).resolve())
+    source_path = relative_path.as_posix()
+    document_key = Path(normcase(str(relative_path))).as_posix()
+    document_id = sha256(document_key.encode("utf-8")).hexdigest()
 
-    The saved structure includes the filename and the mapping of page numbers to text content.
-
-    Args:
-        data (Dict[int, str]): The dictionary of {page_number: text}.
-        original_path (str): The original path of the PDF file for metadata extraction.
-    """
-    # Create 'data' directory if it doesn't exist.
-    data_dir = Path("data")
+    data_dir = Path(data_dir)
     data_dir.mkdir(parents=True, exist_ok=True)
-
-    # Prepare the final data structure for JSON serialization.
     output_payload = {
-        "filename": str(Path(original_path).name),
-        "content": data
+        "filename": source.name,
+        "source_path": source_path,
+        "document_id": document_id,
+        "content": data,
     }
 
-    # Determine the destination path (e.g., data/sample.json).
-    file_stem = Path(original_path).stem
-    target_path = data_dir / f"{file_stem}.json"
-
-    # Write the content to a file using Python's built-in json library.
-    # ensure_ascii=False allows for non-ASCII characters (like symbols or foreign languages) 
-    # to be saved in their original form rather than escaped sequences.
-    with open(target_path, "w", encoding="utf-8") as f:
-        json.dump(output_payload, f, indent=4, ensure_ascii=False)
+    target_path = data_dir / f"{document_id}.json"
+    writer = NamedTemporaryFile("w", encoding="utf-8", dir=data_dir, delete=False)
+    temporary_path = Path(writer.name)
+    try:
+        with writer:
+            json.dump(output_payload, writer, indent=4, ensure_ascii=False)
+        temporary_path.replace(target_path)
+    finally:
+        temporary_path.unlink(missing_ok=True)
 
     print(f"Successfully saved extracted data to {target_path}")
 

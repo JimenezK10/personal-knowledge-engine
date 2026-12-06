@@ -2,28 +2,80 @@
 
 ## Purpose and dependencies
 
-Turn ingestion chunks and queries into vectors, maintain a local searchable index, and return ranked evidence with provenance. [embeddings.py](../embeddings.py) uses SentenceTransformer and ChromaDB. [retrieval.py](../retrieval.py) uses ChromaDB and consumes query vectors. Inference is the planned downstream consumer.
+Turn ingestion chunks and queries into vectors, maintain a local searchable index, and return ranked evidence with provenance. [embeddings.py](../embeddings.py) loads SentenceTransformer when no encoder is supplied. [retrieval.py](../retrieval.py) uses ChromaDB and consumes precomputed vectors. Inference is the planned downstream consumer.
 
 ## Contracts and configuration
 
-- `EmbeddingEngine.embed(text)` and `embed_batch(texts)` are intended to return one float vector per input. The query helper accepts an optional shared engine and constructs a new engine on each call without one.
-- Both `add_chunks` methods accept dictionaries with `text`, optional nested `metadata`, and a separate optional IDs argument. They pass `embeddings=None` to ChromaDB. The ingestion output uses top-level source fields and IDs, so an adapter is needed.
-- `RetrievalEngine.retrieve(query_embedding, filter=None)` returns records with `chunk_id`, `text`, `metadata`, `score`, and `distance`. `retrieve_top_k` supports an override and omits `distance`. Scores currently negate the returned distance. The collection creation code does not select a distance metric.
+- `EmbeddingEngine.embed(text)` and `embed_batch(texts)` use the same encoder and request normalized vectors. Pass the indexing engine to the query helper to reuse it explicitly. Without one, the helper lazily initializes and caches an engine.
+- For encoders that expose a sequence limit, `embed_batch` counts tokens before encoding, including special tokens and any configured default prompt. An input above the model limit raises `ValueError` with its position, token count, and limit. This applies to queries and ingestion batches. A rejected batch writes no chunks.
+- `EmbeddingEngine.add_chunks(chunks, ids=None)` encodes the chunk texts and hands the vectors to `RetrievalEngine.add_chunks(chunks, ids=None, *, embeddings)`. The writer passes these vectors directly to ChromaDB with its collection embedding function disabled.
+- An explicit ID overrides the record's `chunk_id`. Records without either use a batch-local `chunk_<position>` fallback. The writer combines optional nested metadata and top-level fields, with top-level values taking precedence. It preserves the supplied source and page types, including the string page keys emitted by directory chunking.
+- `RetrievalEngine.retrieve(query_embedding, filter=None)` returns records with `chunk_id`, `text`, `metadata`, `score`, and `distance`. `retrieve_top_k` supports an override and omits `distance`. Scores negate the returned distance. Collection creation uses ChromaDB's default metric.
 - Working defaults are `all-MiniLM-L6-v2`, CPU, `./vectors`, collection `chunks`, and top-k of 5. Retrieval accepts an injected ChromaDB client.
 
 ## Status and decisions
 
-Initial embedding, storage, and retrieval code exists in the working tree. The model and store are working choices. The index contract requires a shared embedding space for chunks and queries, with source metadata preserved across restarts.
+Milestone 2 uses ChromaDB and MiniLM. The index contract requires a shared embedding space for chunks and queries, with source metadata preserved across restarts.
+
+## Document indexing and reindexing
+
+Run ingestion with a consistent library root. Each document-aware extraction and its corresponding chunk file are named by document ID. Use the full chunk list from that file when indexing. An empty list clears the indexed passages for that document.
+
+```python
+import json
+from pathlib import Path
+
+from embeddings import EmbeddingEngine
+from retrieval import RetrievalEngine
+
+chunk_file = Path("chunks") / "<document_id>.json"
+collection_name = "documents_minilm"
+engine = EmbeddingEngine(collection_name=collection_name)
+chunks = json.loads(chunk_file.read_text(encoding="utf-8"))
+engine.index_document(chunk_file.stem, chunks)
+
+reader = RetrievalEngine(collection_name=collection_name)
+matches = reader.retrieve(engine.embed("What does the manual say about setup?"))
+```
+
+- An edit at the same source path keeps its document ID. A move or rename creates a new identity and leaves prior artifacts available. Index the desired document set into a fresh collection when migrating legacy basename-based data or rebuilding after library moves.
+- An unchanged snapshot reuses the existing records. Changed text or chunk settings produce replacement records, then remove stale records for that document. Retrieval preserves the PDF filename, library-relative path, page number, document ID, and original chunk ID in metadata.
+- If cleanup is interrupted after replacement records are written, both revisions can be visible until the same indexing call is retried. Run a single writer process per local persistence path. [Chroma system constraints](https://cookbook.chromadb.dev/core/system_constraints/)
+- When the embedding model or vector configuration changes, build and verify a fresh collection with the new encoder, then use that collection for retrieval. The document-aware writer rejects a different model name in an existing managed collection. Use a document-aware collection for this workflow and a separate collection for legacy adds.
+
+## Setup for model verification
+
+From the repository root, create an isolated Python environment and install the [Milestone 2 requirements](../requirements-m2.txt). For CPU verification on Windows, install the CPU PyTorch wheel first.
+
+```powershell
+.\.venv\Scripts\python.exe -B -m venv .venv\chroma-check
+.\.venv\chroma-check\Scripts\python.exe -B -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+.\.venv\chroma-check\Scripts\python.exe -B -m pip install -r requirements-m2.txt
+```
+
+Run the tests with the opt-in flag. The first model-backed run requires the MiniLM weights in the local cache or access to Hugging Face to fetch them.
+
+```powershell
+$env:PSE_TEST_REAL_MODEL = '1'
+.\.venv\chroma-check\Scripts\python.exe -B -m unittest discover -s tests -p test_retrieval.py -v
+Remove-Item Env:PSE_TEST_REAL_MODEL
+```
 
 ## Limitations and pending work
 
-- Verify the installed model's dimensions and token limit, the encoding arguments, and truncation behavior. The dimensions cited in the existing plans have no runtime evidence in this checkout.
-- Wire chunk and query vectors through the same model. Map chunk IDs and source fields explicitly, and establish stable document identity and add/update/delete reindexing.
-- Verify distance and score semantics, filter behavior, empty results, and restart persistence. Score thresholding is advertised in the source docstring and remains planned.
+- Verify general distance and score behavior, filtering, and empty results. Score thresholding remains planned.
 - Build the Milestone 3 known-answer and unanswerable query set and evaluate source relevance before adding generation.
 
 ## Verification and recent changes
 
-[The Phase 2 test plan](../plans/phase2-test-plan.md) describes intended checks. On December 6, 2026, the reviewer inspected both modules and confirmed the existing virtual environment lacks `sentence-transformers` and `chromadb`. Model execution, indexing, persistence, and search remain unverified.
+The reviewer owns the storage, provenance, and retrieval acceptance checks and records their outcomes here. The test runner executes those checks and captures evidence. Local implementation assignments and complex failure escalation follow [AGENTS.md](../AGENTS.md).
 
-The embedding and retrieval modules are untracked at the reviewed baseline. Last verified Git commit: unavailable.
+The [retrieval regression tests](../tests/test_retrieval.py) skip storage integration when ChromaDB is absent. The real-model checks also require Sentence Transformers and `$env:PSE_TEST_REAL_MODEL = '1'`.
+
+On December 6, 2026, the following commands from the repository root exited with code 0.
+
+- `.\.venv\Scripts\python.exe -B -m unittest discover -s tests -v` passed six checks and skipped five. With `PSE_TEST_LOCAL_SAMPLE=1`, it passed seven and skipped four, reproducing all 94 legacy chunks. The document identity regression verified distinct paths, stable IDs after edits, and configurable chunking.
+- `.\.venv\chroma-check\Scripts\python.exe -B -m unittest discover -s tests -p test_retrieval.py -v` passed both deterministic tests with ChromaDB 1.5.9 and skipped the two model checks. The tests verified restart persistence, repeat indexing, preservation of an unrelated same-named document, stale-record removal, encoder failure, retry after interrupted cleanup, changed chunking settings, and rebuild into a separate collection when switching models.
+- The same retrieval command passed all four tests with `PSE_TEST_REAL_MODEL=1`, `HF_HUB_OFFLINE=1`, and `HF_HUB_CACHE` pointing to `.venv/chroma-check/model-cache`. The CPU run used Sentence Transformers 6.3.0, PyTorch 2.15.0+cpu, and [MiniLM revision `1110a24`](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2/tree/1110a243fdf4706b3f48f1d95db1a4f5529b4d41). Single and batch encoding produced matching normalized 384-dimensional vectors. A separate reader process retrieved a MiniLM-indexed passage with its provenance. The tokenizer counted 255, 256, and 257 tokens including special tokens. Encoding accepted the first two, rejected the 257-token query, and rejected a batch containing an oversized synthetic technical passage without changing its store.
+
+Git baseline `b702b3ba6550e4a9b779ce47e63e35a23af2686e`. This evidence covers working-tree changes in ingestion, chunking, embedding, retrieval, and the chunking tests plus the untracked `tests/test_retrieval.py` and `requirements-m2.txt`.

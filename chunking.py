@@ -97,15 +97,19 @@ def generate_chunks(
     return chunks
 
 
-def process_data_directory(source_dir: str = "data", target_dir: str = "chunks") -> None:
+def process_data_directory(source_dir: str | Path = "data", target_dir: str | Path = "chunks",
+                           *, chunk_size: int = 200, overlap: int = 30) -> None:
     """
     Iterates through all JSON files in a source directory, processes the content
     into chunks, and saves the result into a target directory.
 
     Args:
-        source_dir (str): Path to the directory containing raw extracted text (JSON).
-        target_dir (str): Path where the processed chunks will be saved as JSON.
+        source_dir: Directory containing raw extracted text (JSON).
+        target_dir: Directory for the chunk JSON files.
+        chunk_size: Maximum words per chunk.
+        overlap: Words shared by consecutive chunks on a page.
     """
+    validate_chunk_parameters(chunk_size, overlap)
     source_path = Path(source_dir)
     target_path = Path(target_dir)
 
@@ -119,6 +123,7 @@ def process_data_directory(source_dir: str = "data", target_dir: str = "chunks")
         
         original_filename = data.get("filename", "unknown_file")
         content_map = data.get("content", {})
+        document_id = data.get("document_id")
 
         all_chunks = []
         # Process each page in the content map.
@@ -127,8 +132,15 @@ def process_data_directory(source_dir: str = "data", target_dir: str = "chunks")
             page_chunks = generate_chunks(
                 text=text, 
                 source_name=original_filename, 
-                page_number=page_num
+                page_number=page_num,
+                chunk_size=chunk_size,
+                overlap=overlap,
             )
+            if document_id is not None:
+                for chunk in page_chunks:
+                    chunk["chunk_id"] = f"{document_id}:{chunk['chunk_id']}"
+                    chunk["document_id"] = document_id
+                    chunk["source_path"] = data["source_path"]
             all_chunks.extend(page_chunks)
 
         # Define the output file name (same as input but in chunks folder).

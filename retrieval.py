@@ -16,13 +16,14 @@ class RetrievalEngine:
     Features:
     - Configurable top-k results
     - Metadata-based filtering (filename, page range, collections)
-    - Score thresholding for low-confidence retrievals
+    - Persistence support with explicit vector and metadata handling
     """
     
     def __init__(self, 
                  client=None,
                  collection_name: str = "chunks",
-                 top_k: int = 5):
+                 top_k: int = 5,
+                 path: Optional[str] = None):
         """
         Initialize the retrieval engine.
         
@@ -30,15 +31,16 @@ class RetrievalEngine:
             client: Optional existing ChromaDB client
             collection_name: Collection name for chunks
             top_k: Default number of results to return
+            path: Path to vector store (uses default if not provided)
         """
         if client is None:
-            self.client = chromadb.PersistentClient(path="./vectors")
+            self.client = chromadb.PersistentClient(path=path or "./vectors")
         else:
             self.client = client
         
         self.collection = self.client.get_or_create_collection(
             name=collection_name,
-            metadata={"description": "Text chunk embeddings for retrieval"}
+            embedding_function=None,
         )
         self.top_k = top_k
     
@@ -52,12 +54,12 @@ class RetrievalEngine:
             filter: Optional metadata filters for filtering results
             
         Returns:
-            List of dicts with: text, metadata, score, distance
+            List of dicts with: chunk_id, text, metadata, score, distance
         """
         results = self.collection.query(
             query_embeddings=[query_embedding],
             n_results=self.top_k,
-            where=filter or {}
+            where=filter or None
         )
         
         # Flatten results to list format
@@ -67,14 +69,14 @@ class RetrievalEngine:
                 chunk_id = results["ids"][0][i]
                 text = results["documents"][0][i]
                 metadata = dict(results["metadatas"][0][i])
-                distance = -results["distances"][0][i]  # Chroma stores negative cosine
+                distance = results["distances"][0][i]
                 
                 retrieved.append({
                     "chunk_id": chunk_id,
                     "text": text,
                     "metadata": metadata,
-                    "score": round(distance, 4),
-                    "distance": round(-distance, 6)  # Store as positive distance
+                    "score": round(-distance, 4),
+                    "distance": round(distance, 6)
                 })
         
         return retrieved
@@ -115,34 +117,49 @@ class RetrievalEngine:
         
         return retrieved
     
-    def add_chunks(self, chunks: List[Dict], ids: Optional[List[str]] = None):
+    def add_chunks(self, chunks: List[Dict], ids: Optional[List[str]] = None, *,
+                   embeddings: List[List[float]]):
         """
         Add new chunk embeddings to the store.
         
         Args:
-            chunks: List of dicts with 'text' and optional 'metadata'
-            ids: Optional pre-generated IDs
+            chunks: Records with text, optional nested metadata and top-level source fields
+            ids: Optional overrides for chunk_id, which defaults to chunk_<position>
+            embeddings: Precomputed vectors in chunk order, in the query embedding space
         """
-        texts = [chunk["text"] for chunk in chunks]
+        if embeddings is None or len(embeddings) != len(chunks):
+            raise ValueError("Provide one embedding per chunk")
+        if ids is not None and len(ids) != len(chunks):
+            raise ValueError("Provide one ID per chunk")
+        if not chunks:
+            return
+
         metadatas = []
-        
         for chunk in chunks:
-            metadata = dict(chunk.get("metadata", {}))
+            metadata = {"source": "", "page_number": 0}
+            metadata.update(chunk.get("metadata", {}))
+            metadata.update({
+                key: value for key, value in chunk.items()
+                if key not in {"text", "chunk_id", "metadata"}
+            })
             metadatas.append(metadata)
-        
-        if texts and metadatas:
-            self.collection.add(
-                documents=texts,
-                embeddings=None,  # Let ChromaDB handle or use custom
-                ids=ids,
-                metadatas=metadatas
-            )
+
+        if ids is None:
+            ids = [chunk.get("chunk_id", f"chunk_{i}") for i, chunk in enumerate(chunks)]
+
+        self.collection.add(
+            documents=[chunk["text"] for chunk in chunks],
+            embeddings=embeddings,
+            ids=ids,
+            metadatas=metadatas
+        )
 
 
 def retrieve(query_embedding: List[float], 
-             client: chromadb.Client = None,
+             client: Optional[chromadb.Client] = None,
              collection_name: str = "chunks",
-             top_k: int = 5) -> List[Dict]:
+             top_k: int = 5,
+             path: Optional[str] = None) -> List[Dict]:
     """
     Convenience function to retrieve chunks.
     
@@ -151,29 +168,29 @@ def retrieve(query_embedding: List[float],
         client: ChromaDB client (creates new if not provided)
         collection_name: Collection name
         top_k: Number of results
-        
+        path: Path to vector store
+
     Returns:
         List of retrieved chunks with scores
     """
-    engine = RetrievalEngine(client=client, collection_name=collection_name, top_k=top_k)
+    engine = RetrievalEngine(
+        client=client,
+        collection_name=collection_name,
+        top_k=top_k,
+        path=path
+    )
     return engine.retrieve(query_embedding)
 
 
 if __name__ == "__main__":
-    # Test retrieval functionality
-    import chromadb
-    
-    client = chromadb.PersistentClient(path="./vectors")
-    collection = client.get_or_create_collection(
-        name="chunks",
-        metadata={"description": "Test collection"}
-    )
-    
-    # Add some test chunks with dummy embeddings
-    collection.add(
-        documents=["This is test chunk one.", "This is test chunk two."],
+    engine = RetrievalEngine(client=chromadb.EphemeralClient())
+    engine.add_chunks(
+        [
+            {"text": "This is test chunk one.", "source": "test.pdf", "page_number": 1},
+            {"text": "This is test chunk two.", "source": "test.pdf", "page_number": 2},
+        ],
         ids=["test_001", "test_002"],
-        metadatas=[{"filename": "test.pdf", "page": 1}, {"filename": "test.pdf", "page": 2}]
+        embeddings=[[1.0, 0.0], [0.0, 1.0]],
     )
     
     print("Test collection created successfully")

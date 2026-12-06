@@ -1,5 +1,6 @@
 """Regression tests for the production chunking module."""
 
+from importlib.util import find_spec
 import json
 import os
 from pathlib import Path
@@ -64,6 +65,59 @@ class ChunkingTests(unittest.TestCase):
         actual = self.process_fixture(FIXTURES / "extracted" / name)
         expected = json.loads((FIXTURES / "expected" / name).read_text(encoding="utf-8"))
         self.assertEqual(actual, expected)
+
+    @unittest.skipUnless(find_spec("pymupdf"), "PyMuPDF is required for ingestion")
+    def test_same_named_documents_keep_distinct_ids_through_chunking(self):
+        from ingestion import save_to_json
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            library = root / "library"
+            data = root / "data"
+            chunks = root / "chunks"
+            first = library / "course-a" / "manual.pdf"
+            second = library / "course-b" / "manual.pdf"
+            for source in (first, second):
+                source.parent.mkdir(parents=True)
+                source.touch()
+
+            save_to_json({1: "Original first manual."}, first,
+                         library_root=library, data_dir=data)
+            save_to_json({1: "Second manual."}, second,
+                         library_root=library, data_dir=data)
+            process_data_directory(data, chunks)
+            original = self.read_indexable_chunks(chunks)
+
+            save_to_json({1: "Edited first manual."}, first,
+                         library_root=library, data_dir=data)
+            process_data_directory(data, chunks)
+            updated = self.read_indexable_chunks(chunks)
+
+            process_data_directory(data, chunks, chunk_size=2, overlap=0)
+            first_document_id = updated["course-a/manual.pdf"]["document_id"]
+            rechunked = json.loads(
+                (chunks / f"{first_document_id}.json").read_text(encoding="utf-8")
+            )
+
+        self.assertEqual(set(original), {"course-a/manual.pdf", "course-b/manual.pdf"})
+        self.assertEqual(original.keys(), updated.keys())
+        self.assertEqual(len({chunk["document_id"] for chunk in original.values()}), 2)
+        self.assertEqual(len({chunk["chunk_id"] for chunk in original.values()}), 2)
+        self.assertEqual({chunk["source"] for chunk in original.values()}, {"manual.pdf"})
+        for path, original_chunk in original.items():
+            self.assertEqual(original_chunk["document_id"], updated[path]["document_id"])
+        self.assertEqual(updated["course-a/manual.pdf"]["text"], "Edited first manual.")
+        self.assertEqual(updated["course-b/manual.pdf"], original["course-b/manual.pdf"])
+        self.assertEqual([chunk["text"] for chunk in rechunked], ["Edited first", "manual."])
+        self.assertEqual({chunk["document_id"] for chunk in rechunked}, {first_document_id})
+
+    def read_indexable_chunks(self, directory):
+        records = [
+            record for path in directory.glob("*.json")
+            for record in json.loads(path.read_text(encoding="utf-8"))
+        ]
+        self.assertEqual(len(records), 2)
+        return {record["source_path"]: record for record in records}
 
     @unittest.skipUnless(os.environ.get("PSE_TEST_LOCAL_SAMPLE") == "1",
                          "Set PSE_TEST_LOCAL_SAMPLE=1 to check the local extraction")

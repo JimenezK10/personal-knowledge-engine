@@ -32,13 +32,15 @@ Build a private, locally hosted knowledge engine for studying technical textbook
 
 ## Milestone 2 — Embeddings and storage
 
-- [ ] Select a local embedding model and record its token limit and vector dimensions.
-- [ ] Generate embeddings from chunks and queries using the same model.
-- [ ] Persist vectors, text and source metadata in a local searchable index.
-- [ ] Introduce stable document IDs to avoid collisions between identical filenames.
-- [ ] Prevent duplicate indexing; support reindexing after document or configuration changes.
+- [x] Select a local embedding model and record its token limit and vector dimensions. MiniLM accepts 256 tokens and produces 384-dimensional vectors in the verified configuration.
+- [x] Generate embeddings from chunks and queries using the same model.
+- [x] Persist vectors, text and source metadata in a local searchable index.
+- [x] Introduce stable document IDs to avoid collisions between identical filenames.
+- [x] Prevent duplicate indexing and support reindexing after document or configuration changes.
 
 **Acceptance:** Restart the application and retrieve persisted vectors and their original source metadata. No silent embedding truncation.
+
+Accepted on the working tree. See [verification commands and evidence](subsystems/retrieval.md#verification-and-recent-changes).
 
 ## Milestone 3 — Retrieval
 
@@ -128,7 +130,7 @@ See [PROJECT_STATE.md](PROJECT_STATE.md) for the current task and its verificati
 
 ## Decisions still open
 
-Embedding model, vector store, UI framework, advanced PDF extraction/OCR tools and final deployment architecture. Select these when their respective milestones are reached. No fixed delivery dates are assumed.
+UI framework, advanced PDF extraction/OCR tools and final deployment architecture. Select these when their respective milestones are reached. No fixed delivery dates are assumed.
 
 ## Roadmap maintenance
 
