@@ -1,17 +1,18 @@
 # Project state
 
-Updated December 6, 2026. Milestone 2 implementation checkpoint `4792bd0`.
+Updated December 6, 2026, after Milestone 4 acceptance.
 
 | Milestone | Status |
 |---|---|
 | 1. Ingestion and preprocessing | Baseline and chunk parameter follow-up verified. The follow-up is in Git at `b702b3b`. See [ingestion](subsystems/ingestion.md). |
 | 2. Embeddings and storage | Complete at `4792bd0`. MiniLM and ChromaDB passed restart, provenance, token-limit, identity, duplicate prevention, and reindexing checks. See [retrieval](subsystems/retrieval.md). |
-| 3. Retrieval | Accepted on the working tree. The retrieval CLI displays ranked passages and provenance. MiniLM found all four held-out supporting passages at rank 1 and excluded all three held-out off-topic queries at the evaluation cutoff. See [retrieval](subsystems/retrieval.md#milestone-3-evaluation). |
-| 4–8. MVP generation, textbook ingestion, study experience, reliability, and multi-model inference | Planned. See the [roadmap](ROADMAP.md) for priorities and acceptance criteria. |
+| 3. Retrieval | Complete at `cf29ac5`. The retrieval CLI displays ranked passages and provenance. MiniLM found all four held-out supporting passages at rank 1 and excluded all three held-out off-topic queries at the evaluation cutoff. See [retrieval](subsystems/retrieval.md#milestone-3-evaluation). |
+| 4. Local RAG generation | Complete. The CLI returned a verified page citation with local Gemma 4 12B, declined an unsupported question, and reported an unavailable model. See [inference](subsystems/inference.md#verification-and-recent-changes). |
+| 5–8. Textbook ingestion, study experience, reliability, and multi-model inference | Planned. See the [roadmap](ROADMAP.md) for priorities and acceptance criteria. |
 
 ## Next implementation task
 
-Design the Milestone 4 local generation path, including checks for citation accuracy and insufficient evidence. See [inference](subsystems/inference.md).
+Review the Milestone 5 textbook requirements and define representative fixtures for structure-aware extraction and token-budgeted chunking. See the [roadmap](ROADMAP.md#milestone-5--advanced-textbook-ingestion-high-priority-required-for-textbook-ready-release).
 
 The [glossary](glossary.md) explains the pipeline, document identity, indexing, and evaluation terms used in the code and roadmap.
 

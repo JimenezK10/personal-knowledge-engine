@@ -52,18 +52,20 @@ Complete at `4792bd0`. See [verification commands and evidence](subsystems/retri
 
 **Acceptance:** Known-answer questions retrieve supporting passages; irrelevant queries are identifiable; results can be traced to their sources.
 
-Accepted on the working tree. The labeled passage ranked first for all four held-out known-answer questions, and the calibrated cutoff excluded all three held-out off-topic questions. An on-topic diagnostic still returned a related passage without the requested evidence. See the [evaluation and verification evidence](subsystems/retrieval.md#milestone-3-evaluation).
+Complete at `cf29ac5`. The labeled passage ranked first for all four held-out known-answer questions, and the calibrated cutoff excluded all three held-out off-topic questions. An on-topic diagnostic still returned a related passage without the requested evidence. See the [evaluation and verification evidence](subsystems/retrieval.md#milestone-3-evaluation).
 
 ## Milestone 4 — Local RAG generation (MVP)
 
-- [ ] Connect Python to the LM Studio API and Gemma 12B.
-- [ ] Assemble prompts from the question and retrieved passages within a token budget.
-- [ ] Generate grounded answers with source citations.
-- [ ] Handle insufficient evidence, timeouts and unavailable models.
-- [ ] Provide a working command-line interface for document questions.
-- [ ] Test citation correctness and resistance to instructions embedded in documents.
+- [x] Connect Python to LM Studio and the loaded Gemma 4 12B model.
+- [x] Assemble prompts from the question and retrieved passages within a token budget.
+- [x] Generate grounded extractive answers with source citations.
+- [x] Handle insufficient evidence, timeouts and unavailable models.
+- [x] Provide a working command-line interface for document questions.
+- [x] Test citation correctness and resistance to instructions embedded in documents.
 
 **Acceptance:** Ask a question about an indexed document and receive an answer with verifiable page references; the application acknowledges insufficient evidence rather than inventing answers.
+
+Accepted December 6, 2026. See the [live model and regression evidence](subsystems/inference.md#verification-and-recent-changes).
 
 ## Milestone 5 — Advanced textbook ingestion (high priority, required for textbook-ready release)
 

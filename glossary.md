@@ -82,10 +82,16 @@ $pkeStore = Join-Path $env:TEMP ("pke-manual-" + [guid]::NewGuid().ToString("N")
 - **Python flags** come before the program being run. `-B` disables writing Python bytecode cache files. `-c` tells Python to run the inline program, which uses `runpy.run_path` to load the test helper and `sys.argv[1]` to read the store path passed after the program.
 - **Positional argument** is a value the program interprets by its position. After `retrieval.py`, the question is positional. **Named options** use flags such as `--path` for the store location, `--collection-name` for the searchable collection, `--document-id` to scope the search, `--top-k` to cap the results, and `--max-distance` to apply the optional distance cutoff.
 
+## Local answer generation
+
+- **RAG (retrieval-augmented generation)** retrieves relevant passages and supplies them to a language model as context for answering. MiniLM encodes the search query. Gemma selects evidence from the resulting passages.
+- **Prompt and context window** describe the input sent to the model and how many tokens the loaded model can hold. The **prompt budget** limits input tokens and leaves room for output. The app counts the question, instructions, and candidate passages after applying the model's chat template.
+- **Extractive answer** is an answer made from excerpts. The app checks that each proposed quote exists in the indicated passage and uses its stored source and page as the citation. This ties the output to verifiable **provenance**.
+- **Insufficient evidence** means the app has no verified quote to show. A passage can be close enough to retrieve and still lack the fact needed to answer the question.
+- **Prompt injection in a document** occurs when source text tries to act as an instruction to the model. Inference sends passages as data, tells the model to ignore embedded instructions, and checks any returned quotes against the supplied passages.
+
 ## Terms for later milestones
 
-- **RAG (retrieval-augmented generation)** retrieves relevant passages and supplies them to a language model as context for answering. The current work verifies parts of retrieval and storage. Answer generation is planned.
-- **Grounding and citations** tie an answer's claims to source evidence. A citation can point to a PDF page using the passage's provenance.
 - **Hybrid search and reranking** are planned options for improving retrieval. Hybrid search combines signals such as keyword matching and vector similarity. Reranking rescores an initial set of candidates to change their order.
 - **OCR (optical character recognition)** turns text visible in an image, such as a scanned page, into machine-readable text. It is part of the planned textbook ingestion work.
 

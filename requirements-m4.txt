@@ -1,0 +1,3 @@
+# Milestone 4 runtime dependencies
+-r requirements-m2.txt
+lmstudio>=1.5.0
