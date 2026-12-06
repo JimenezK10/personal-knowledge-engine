@@ -54,6 +54,34 @@ Read [embeddings.py](embeddings.py) and [retrieval.py](retrieval.py) alongside t
 - **Hit rate at k** is the fraction of known-answer queries with a labeled supporting passage in the first `k` results. If three of four queries retrieve support in the first three results, hit rate at 3 is 75%.
 - **Calibration set** contains the examples used to choose a setting such as a distance cutoff. A **holdout set** contains separate examples used to check the chosen setting. See the [retrieval evaluation fixture](tests/fixtures/retrieval_quality.json).
 
+## PowerShell used in the retrieval walkthrough
+
+### Set up the session
+
+```powershell
+$pkePython = ".\.venv\chroma-check\Scripts\python.exe"
+$env:HF_HUB_CACHE = (Resolve-Path ".venv\chroma-check\model-cache").Path
+$env:HF_HUB_OFFLINE = "1"
+$pkeStore = Join-Path $env:TEMP ("pke-manual-" + [guid]::NewGuid().ToString("N"))
+```
+
+- **Variable and assignment** use `$name = value`. `$pkePython` holds the path to the Python executable in the project's virtual environment, and `$pkeStore` holds the path for the sample index. The leading `.` in the executable path means the current directory, so run the example from the repo root.
+- **Environment variable** uses `$env:NAME`. Python processes started from this PowerShell session inherit these values. `HF_HUB_CACHE` points Hugging Face to the local model cache, `HF_HUB_OFFLINE="1"` tells it to use offline mode, and `TEMP` provides the user's temporary directory.
+- **Cmdlet** is a PowerShell command such as `Resolve-Path` or `Join-Path`. Parentheses run `Resolve-Path` first, and `.Path` takes the path string from its result. `Join-Path` combines the temp directory and the generated folder name. ChromaDB creates the store when the indexing step runs.
+- **GUID** is an identifier used here to give each test store a fresh name. `[guid]::NewGuid()` calls a method on the GUID type. `.ToString("N")` formats the result as hexadecimal digits without hyphens, and `+` joins it to the `pke-manual-` prefix.
+
+### Run Python and pass arguments
+
+```powershell
+& $pkePython -B -c "import runpy, sys; runpy.run_path('tests/test_retrieval.py')['evaluate_retrieval_quality'](sys.argv[1])" $pkeStore
+& $pkePython -B retrieval.py "How does a B-tree find keys between two bounds?" --path $pkeStore --collection-name retrieval_quality --document-id databases --top-k 1
+```
+
+- **Call operator** is the `&` in `& $pkePython`. It runs the executable whose path is stored in the variable.
+- **Quoting** keeps text with spaces together as one argument. In the first command, the double quotes group the inline Python program and its inner single quotes are Python string delimiters. In the second command, double quotes pass the full question as one argument.
+- **Python flags** come before the program being run. `-B` disables writing Python bytecode cache files. `-c` tells Python to run the inline program, which uses `runpy.run_path` to load the test helper and `sys.argv[1]` to read the store path passed after the program.
+- **Positional argument** is a value the program interprets by its position. After `retrieval.py`, the question is positional. **Named options** use flags such as `--path` for the store location, `--collection-name` for the searchable collection, `--document-id` to scope the search, `--top-k` to cap the results, and `--max-distance` to apply the optional distance cutoff.
+
 ## Terms for later milestones
 
 - **RAG (retrieval-augmented generation)** retrieves relevant passages and supplies them to a language model as context for answering. The current work verifies parts of retrieval and storage. Answer generation is planned.
