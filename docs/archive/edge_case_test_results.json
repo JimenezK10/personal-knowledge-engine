@@ -1,0 +1,42 @@
+[
+  {
+    "test": "Normal operation",
+    "status": "pass"
+  },
+  {
+    "test": "Chunk size < text length",
+    "status": "pass"
+  },
+  {
+    "test": "Chunk size equals overlap",
+    "status": "pass"
+  },
+  {
+    "test": "Empty page",
+    "status": "pass"
+  },
+  {
+    "test": "Single word page",
+    "status": "pass"
+  },
+  {
+    "test": "Single word with large overlap",
+    "status": "pass"
+  },
+  {
+    "test": "Exact boundary alignment",
+    "status": "pass"
+  },
+  {
+    "test": "Text shorter than chunk size",
+    "status": "pass"
+  },
+  {
+    "test": "Text exactly at chunk size",
+    "status": "pass"
+  },
+  {
+    "test": "Multiple exact boundaries",
+    "status": "pass"
+  }
+]

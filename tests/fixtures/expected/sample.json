@@ -1,0 +1,14 @@
+[
+  {
+    "chunk_id": "sample.pdf_p1_c1",
+    "source": "sample.pdf",
+    "page_number": "1",
+    "text": "First page. Repeated words words."
+  },
+  {
+    "chunk_id": "sample.pdf_p2_c1",
+    "source": "sample.pdf",
+    "page_number": "2",
+    "text": "Second page."
+  }
+]

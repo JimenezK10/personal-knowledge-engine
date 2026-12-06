@@ -1,0 +1,7 @@
+{
+  "filename": "sample.pdf",
+  "content": {
+    "1": "First page.\nRepeated words words.",
+    "2": "Second page."
+  }
+}

@@ -1,0 +1,21 @@
+# Interface
+
+## Purpose and dependencies
+
+Expose document questions and source inspection to the user. The planned question CLI depends on retrieval and inference. The planned library and study experience also depend on ingestion and index lifecycle operations.
+
+## Contracts and configuration
+
+The planned CLI accepts a document question and presents a grounded answer with source citations or a clear failure outcome. The phase plan shows `rag ask "…"` as a proposed invocation. CLI flags, configuration, API routes, and payloads are open.
+
+## Status and decisions
+
+Planned. Associated application interface source files: none yet. Existing ingestion and chunking script entry points are developer utilities. The CLI is part of Milestone 4. The library, API, and UI are part of Milestone 6, with FastAPI recorded as a provisional option. See [ROADMAP.md](../ROADMAP.md).
+
+## Limitations and pending work
+
+Implement the MVP question CLI once the answer contract is ready and verify it through a real local query. Document upload, source selection, citation inspection, library maintenance, and study workflows remain planned.
+
+## Verification and recent changes
+
+There is no application interface runtime evidence. The CLI and study workflows are recorded in existing plans. Last verified Git commit: unavailable.

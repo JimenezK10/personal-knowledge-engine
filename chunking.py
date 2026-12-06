@@ -2,6 +2,28 @@ import json
 from pathlib import Path
 from typing import List, Dict, Any
 
+
+def validate_chunk_parameters(chunk_size: int, overlap: int) -> None:
+    """
+    Validate chunk parameters before processing.
+
+    Args:
+        chunk_size: The target number of words per chunk.
+        overlap: The number of words to overlap between consecutive chunks.
+
+    Raises:
+        ValueError: If chunk_size is not positive or if overlap is invalid.
+    """
+    if chunk_size <= 0:
+        raise ValueError(f"chunk_size must be positive, got {chunk_size}")
+    
+    if overlap < 0:
+        raise ValueError(f"overlap must be >= 0, got {overlap}")
+    
+    if overlap >= chunk_size:
+        raise ValueError(f"overlap ({overlap}) must be < chunk_size ({chunk_size})")
+
+
 def generate_chunks(
     text: str, 
     source_name: str, 
@@ -26,7 +48,13 @@ def generate_chunks(
     Returns:
         List[Dict[str, Any]]: A list of dictionaries, where each dictionary represents a 
                                chunk with its metadata and content.
+
+    Raises:
+        ValueError: If chunk_size or overlap are invalid.
     """
+    # Validate parameters before processing
+    validate_chunk_parameters(chunk_size, overlap)
+
     # Split the text into individual words based on whitespace.
     words = text.split()
     total_words = len(words)
@@ -67,6 +95,7 @@ def generate_chunks(
         current_index += step
 
     return chunks
+
 
 def process_data_directory(source_dir: str = "data", target_dir: str = "chunks") -> None:
     """
@@ -111,6 +140,7 @@ def process_data_directory(source_dir: str = "data", target_dir: str = "chunks")
             json.dump(all_chunks, f, indent=4, ensure_ascii=False)
         
         print(f"Processed {original_filename}: Created {len(all_chunks)} chunks in {target_file}")
+
 
 if __name__ == "__main__":
     # Entry point for running the chunking process manually or from CLI.

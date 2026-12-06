@@ -1,6 +1,6 @@
 # Personal Knowledge Engine — Roadmap
 
-Last updated: December 5, 2026
+Last updated: December 6, 2026
 
 ## Product vision
 
@@ -23,8 +23,8 @@ Build a private, locally hosted knowledge engine for studying technical textbook
 - [x] Implement independent chunking module (`chunking.py`).
 - [x] Verify chunk output against extracted JSON: 28 pages, 94 unique chunks, complete word coverage (corrected from 98 after tail fix; pages 2, 12, 18, 24 each had one redundant trailing chunk).
 - [x] Prevent redundant trailing chunks — fixed `chunking.py` sliding-window to break when previous chunk reached end of page; verified 94 chunks with no lost words.
-- [ ] Test invalid chunk settings, empty pages, short pages and exact boundary cases.
-- [ ] Commit verified preprocessing changes.
+- [x] Validate invalid chunk settings and verify empty, short, and exact-boundary cases with representative inputs. See [ingestion verification](subsystems/ingestion.md).
+- [ ] Commit the verified preprocessing follow-up. The baseline is already committed at `1d8118d`.
 
 **Current defaults:** 200 words per chunk, 30 words of overlap, page-local boundaries. These are baseline settings, not permanent design requirements.
 
@@ -101,9 +101,30 @@ Basic page-local word chunking is a baseline only. Technical textbooks require r
 
 **Acceptance:** Reinstall or restore the application, recover its library and repeat the core workflows reliably.
 
+## Milestone 8 — Multi-Model Inference — High Priority
+
+### Provider-independent inference interface
+- Abstract model selection so users can switch between local models and external APIs without code changes
+- Support multiple local models (e.g., Gemma 12B, Llama 3 variants, Mistral)
+- Support external API providers (OpenAI-compatible endpoints, Anthropic, etc.)
+- Manual model selection via CLI or config file
+
+### Task-based automatic model routing
+- Route simple queries to smaller/faster models
+- Route complex reasoning tasks to larger models with more context
+- Auto-select based on token budget and available resources
+- Implement model fallback mechanisms (try Model A → fallback to Model B)
+- Track costs and performance for each model per task
+- Implement privacy controls for external inference (redact sensitive info before sending)
+
+### Model-specific context management
+- Handle different context window sizes across models
+- Implement intelligent context trimming/prioritization per model
+- Track which model was used for each query with metadata
+
 ## Current task
 
-Chunking tail fix verified: 94 chunks with complete text coverage (200/30 settings). Next: test invalid chunk settings, empty/short/boundary pages, then commit and move to Milestone 2 — Embeddings.
+See [PROJECT_STATE.md](PROJECT_STATE.md) for the current task and its verification status.
 
 ## Decisions still open
 
